@@ -1,0 +1,81 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: raw_clickstream_events
+        description: "Raw ingested clickstream events from Apache Kafka & PySpark Structured Streaming"
+        columns:
+          - name: event_id
+            tests:
+              - not_null
+          - name: session_id
+            tests:
+              - not_null
+
+models:
+  - name: stg_clickstream_events
+    description: "Deduplicated and clean staging table of clickstream events"
+    columns:
+      - name: event_id
+        tests:
+          - unique
+          - not_null
+      - name: event_timestamp
+        tests:
+          - not_null
+
+  - name: int_user_sessions
+    description: "Sessionized clickstream data with funnel milestone markers"
+    columns:
+      - name: session_id
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_clickstream_events
+    description: "Fact table for granular user clickstream events"
+    columns:
+      - name: event_id
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_sessions
+    description: "Fact table summarizing user session duration and conversion"
+    columns:
+      - name: session_id
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_users
+    description: "Dimension table of unique users"
+    columns:
+      - name: user_id
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_products
+    description: "Dimension table of e-commerce catalog products"
+    columns:
+      - name: product_id
+        tests:
+          - unique
+          - not_null
+
+  - name: mart_conversion_rates
+    description: "Analytical reporting table for near-real-time conversion rates"
+    columns:
+      - name: session_date
+        tests:
+          - not_null
+
+  - name: mart_cart_abandonment
+    description: "Analytical reporting table for cart abandonment analysis"
+    columns:
+      - name: session_date
+        tests:
+          - not_null

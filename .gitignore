@@ -1,1 +1,27 @@
+# Virtual Environments
 venv/
+.venv/
+env/
+
+# Data Lake Staging & Local Warehouses
+data_lake/
+*.duckdb
+*.duckdb.wal
+
+# dbt Artifacts
+dbt_clickstream/target/
+dbt_clickstream/dbt_packages/
+dbt_clickstream/logs/
+
+# Python Cache & Bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+
+# IDEs & System
+.vscode/
+.idea/
+.DS_Store

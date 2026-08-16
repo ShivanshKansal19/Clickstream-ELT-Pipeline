@@ -16,11 +16,11 @@ Raw JSON clickstream events are queued in **Apache Kafka**, processed via **PySp
 ```mermaid
 flowchart LR
     subgraph Event Generation & Queuing
-        PROD[producer.py\nFake Clickstream Events] -->|JSON Stream| KAFKA[Apache Kafka Broker\ntopic: clickstream-events]
+        PROD[src/producers/clickstream_producer.py\nFake Clickstream Events] -->|JSON Stream| KAFKA[Apache Kafka Broker\ntopic: clickstream-events]
     end
 
     subgraph Streaming & Data Lake
-        KAFKA -->|Micro-batch 5s| SPARK[PySpark Structured Streaming\nspark_streaming.py]
+        KAFKA -->|Micro-batch 5s| SPARK[PySpark Structured Streaming\nsrc/streaming/spark_consumer.py]
         SPARK -->|Partitioned Parquet| LAKE[(Data Lake\nAWS S3 / MinIO)]
     end
 
@@ -48,36 +48,38 @@ flowchart LR
 
 ---
 
-## 📁 Repository Structure
+## 📁 Enterprise Repository Structure
 
 ```
 Clickstream Elt Pipeline/
-├── docker-compose.yml           # Infrastructure (Kafka, Zookeeper, Kafka UI, MinIO)
-├── setup.ps1                    # Environment & infrastructure setup script
-├── producer.py                  # Realistic Clickstream Event Producer (supports 10k+ events/sec burst)
-├── spark_streaming.py           # PySpark Structured Streaming consumer (Kafka -> Data Lake Parquet)
-├── snowflake/
-│   └── init_snowflake.sql       # Snowflake DDL (Warehouse, Database, Stage, Table, Clustering Key)
-├── snowflake_loader.py          # Automated Snowflake COPY INTO loader script
-├── duckdb_loader.py             # Local DuckDB Data Warehouse loader (out-of-the-box local execution)
-├── dbt_clickstream/             # Complete dbt Transformation Project
-│   ├── dbt_project.yml          # dbt project configurations
-│   ├── profiles.yml             # Snowflake and DuckDB dbt target profiles
+├── .github/                     # CI/CD Workflows (GitHub Actions)
+│   └── workflows/ci.yml
+├── config/                      # Environment & Profile Configs
+│   ├── dbt_profiles.yml
+│   └── settings.yaml
+├── infra/                       # Infrastructure-as-Code & Container Orchestration
+│   ├── docker/docker-compose.yml
+│   ├── scripts/setup.ps1
+│   └── snowflake/init_snowflake.sql
+├── src/                         # Modular Python Source Code Package
+│   ├── producers/clickstream_producer.py
+│   ├── streaming/spark_consumer.py
+│   ├── loaders/duckdb_loader.py & snowflake_loader.py
+│   └── orchestrator.py
+├── dbt_clickstream/             # dbt Data Transformation Framework
+│   ├── dbt_project.yml
+│   ├── profiles.yml
 │   └── models/
-│       ├── staging/             # stg_clickstream_events.sql
-│       ├── intermediate/        # int_user_sessions.sql, int_cart_events.sql
-│       └── marts/               # fct_clickstream_events, dim_users, dim_products, 
-│                                #  mart_conversion_rates.sql, mart_cart_abandonment.sql
-├── docs/
-│   └── performance_tuning.md    # Detailed performance tuning & latency reduction report
-├── tests/
-│   └── test_pipeline.py         # Unit & integration test suite
-├── run_pipeline.py              # Master end-to-end execution orchestrator
-└── requirements.txt             # Python dependencies
+├── docs/                        # Architecture & Operations Documentation
+├── tests/                       # Unit & Integration Test Suites
+├── run_pipeline.py              # Root CLI entry point
+├── requirements.txt             # Python dependencies
+└── README.md                    # Project overview & quickstart guide
 ```
+
 ---
 
-## ⚡ Quickstart & Setup Guide
+## ⚡ Quickstart Guide
 
 ### 1. Prerequisites
 - **Python 3.10+**
@@ -88,15 +90,14 @@ Clickstream Elt Pipeline/
 pip install -r requirements.txt
 ```
 
-### 3. Start Infrastructure (Kafka & MinIO)
+### 3. Start Infrastructure Containers (Kafka & MinIO)
 On Windows (PowerShell):
 ```powershell
-.\setup.ps1
+.\infra\scripts\setup.ps1
 ```
-On Linux / Mac:
+Or via Docker Compose directly:
 ```bash
-mkdir -p data_lake/raw_events data_lake/checkpoints
-docker-compose up -d
+docker-compose -f infra/docker/docker-compose.yml up -d
 ```
 
 ### 4. Run End-to-End Pipeline
@@ -107,46 +108,31 @@ python run_pipeline.py --burst 25000
 
 ---
 
-## 📊 Analytical Data Models & Queries
+## 💻 Manual CLI Commands
 
-### 1. Near-Real-Time Conversion Rates (`mart_conversion_rates`)
-```sql
-SELECT 
-    session_date,
-    device_type,
-    referrer_channel,
-    total_sessions,
-    converted_sessions,
-    session_conversion_rate_pct,
-    gross_revenue
-FROM main_analytics.mart_conversion_rates
-ORDER BY session_date DESC, gross_revenue DESC;
-```
-
-### 2. Cart Abandonment Analysis (`mart_cart_abandonment`)
-```sql
-SELECT 
-    session_date,
-    device_type,
-    total_cart_sessions,
-    abandoned_cart_sessions,
-    cart_abandonment_rate_pct,
-    potential_lost_cart_revenue
-FROM main_analytics.mart_cart_abandonment
-ORDER BY potential_lost_cart_revenue DESC;
-```
+- **Run Ingestion Producer**:
+  ```bash
+  python -m src.producers.clickstream_producer --burst --count 20000
+  ```
+- **Run PySpark Streaming Consumer**:
+  ```bash
+  python -m src.streaming.spark_consumer --once
+  ```
+- **Load Warehouse (DuckDB)**:
+  ```bash
+  python -m src.loaders.duckdb_loader
+  ```
+- **Run dbt Transformations**:
+  ```bash
+  cd dbt_clickstream
+  dbt run --profiles-dir .
+  ```
 
 ---
 
 ## 🧪 Verification & Testing
 
-Run unit tests to verify event schema generation and database loading logic:
+Run automated unit and integration test suite:
 ```bash
 python -m unittest discover -s tests
-```
-
-Execute dbt data governance assertions (uniqueness, non-null, relationships):
-```bash
-cd dbt_clickstream
-dbt test --profiles-dir .
 ```

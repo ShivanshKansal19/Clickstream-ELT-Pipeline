@@ -1,5 +1,5 @@
 # ====================================================================
-# Clickstream ELT Pipeline - Windows PowerShell Environment Setup
+# Clickstream ELT Pipeline - Infrastructure Setup Script (Windows PowerShell)
 # ====================================================================
 
 Write-Host "🚀 Initializing Clickstream ELT Pipeline Environment..." -ForegroundColor Green
@@ -32,12 +32,12 @@ Write-Host "✅ Data Lake directory structure ready." -ForegroundColor Green
 
 # 4. Start Docker Containers
 Write-Host "`nStep 4: Starting Kafka & Infrastructure containers..." -ForegroundColor Yellow
-docker-compose up -d
+docker-compose -f infra/docker/docker-compose.yml up -d
 
 Write-Host "`nWaiting 10 seconds for Kafka & MinIO services to initialize..." -ForegroundColor Yellow
 Start-Sleep -Seconds 10
 
-docker-compose ps
+docker-compose -f infra/docker/docker-compose.yml ps
 
 Write-Host "`n🎉 Setup complete! You can now run the pipeline master orchestrator:" -ForegroundColor Green
 Write-Host "   python run_pipeline.py --burst" -ForegroundColor Cyan

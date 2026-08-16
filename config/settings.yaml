@@ -1,0 +1,20 @@
+kafka:
+  bootstrap_servers:
+    - "localhost:9092"
+  topic: "clickstream-events"
+  partitions: 3
+  replication_factor: 1
+
+data_lake:
+  path: "./data_lake/raw_events"
+  checkpoint_path: "./data_lake/checkpoints/raw_events"
+
+duckdb:
+  database_path: "clickstream.duckdb"
+  schema: "raw"
+
+snowflake:
+  database: "CLICKSTREAM_DB"
+  schema: "RAW"
+  warehouse: "CLICKSTREAM_WH"
+  stage: "S3_CLICKSTREAM_STAGE"

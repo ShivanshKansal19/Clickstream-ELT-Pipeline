@@ -48,7 +48,6 @@ def create_spark_session(app_name="Clickstream-Spark-Streaming"):
         .config("spark.streaming.stopGracefullyOnShutdown", "true") \
         .config("spark.sql.parquet.compression.codec", "snappy")
 
-    # Include Maven package for Kafka connector if needed
     builder = builder.config(
         "spark.jars.packages",
         "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0"
@@ -67,7 +66,6 @@ def process_clickstream_stream(bootstrap_servers, topic, output_path, checkpoint
     print(f"   Topic: {topic}")
     print(f"   Output Lake Path: {output_path}")
 
-    # 1. Read from Kafka Stream
     raw_kafka_df = spark.readStream \
         .format("kafka") \
         .option("kafka.bootstrap.servers", bootstrap_servers) \
@@ -76,12 +74,10 @@ def process_clickstream_stream(bootstrap_servers, topic, output_path, checkpoint
         .option("failOnDataLoss", "false") \
         .load()
 
-    # 2. Parse JSON & Extract Event Fields
     json_df = raw_kafka_df.select(
         from_json(col("value").cast("string"), CLICKSTREAM_SCHEMA).alias("data")
     ).select("data.*")
 
-    # 3. Transform & Add Partition Metadata
     transformed_df = json_df \
         .withColumn("event_timestamp", to_timestamp(col("timestamp"))) \
         .withColumn("ingestion_time", current_timestamp()) \
@@ -90,7 +86,6 @@ def process_clickstream_stream(bootstrap_servers, topic, output_path, checkpoint
         .withColumn("day", dayofmonth(col("event_timestamp"))) \
         .withColumn("hour", hour(col("event_timestamp")))
 
-    # 4. Configure Output Writer
     writer = transformed_df.writeStream \
         .format("parquet") \
         .outputMode("append") \
@@ -121,17 +116,13 @@ def main():
     os.makedirs(args.output_path, exist_ok=True)
     os.makedirs(args.checkpoint_path, exist_ok=True)
 
-    try:
-        process_clickstream_stream(
-            bootstrap_servers=args.bootstrap_server,
-            topic=args.topic,
-            output_path=args.output_path,
-            checkpoint_path=args.checkpoint_path,
-            trigger_once=args.once
-        )
-    except Exception as e:
-        print(f"⚠️ PySpark Structured Streaming warning: {e}")
-        print("   Proceeding with existing Parquet files in Data Lake staging.")
+    process_clickstream_stream(
+        bootstrap_servers=args.bootstrap_server,
+        topic=args.topic,
+        output_path=args.output_path,
+        checkpoint_path=args.checkpoint_path,
+        trigger_once=args.once
+    )
 
 
 if __name__ == "__main__":

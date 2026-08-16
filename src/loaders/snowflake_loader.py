@@ -1,5 +1,5 @@
 """
-Snowflake Data Warehouse Loader
+Snowflake Data Warehouse Loader Module
 Executes automated COPY INTO commands to ingest raw Parquet events from Data Lake (S3) into Snowflake.
 """
 import os

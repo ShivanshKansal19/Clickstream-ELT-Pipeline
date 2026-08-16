@@ -1,0 +1,20 @@
+dbt_clickstream:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "../clickstream.duckdb"
+      schema: main
+      threads: 4
+
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'xy12345.us-east-1') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'CLICKSTREAM_USER') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'ACCOUNTADMIN') }}"
+      database: CLICKSTREAM_DB
+      warehouse: CLICKSTREAM_WH
+      schema: RAW
+      threads: 4
+      client_session_keep_alive: False

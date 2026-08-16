@@ -1,5 +1,5 @@
 """
-Local DuckDB Data Loader
+Local DuckDB Data Loader Module
 Reads Parquet files from local Data Lake staging and loads them into a local DuckDB database
 (clickstream.duckdb) to support instant local dbt execution without Snowflake credentials.
 """
@@ -7,6 +7,7 @@ import os
 import glob
 import argparse
 import logging
+
 try:
     import duckdb
 except ImportError:
@@ -34,73 +35,40 @@ def load_parquet_to_duckdb(data_lake_path="./data_lake/raw_events", db_path="cli
     try:
         con.execute("CREATE SCHEMA IF NOT EXISTS raw;")
 
-        # Create or replace raw table directly from Parquet files
         parquet_glob = os.path.join(data_lake_path, "**", "*.parquet").replace("\\", "/")
 
-        try:
-            query = f"""
-            CREATE OR REPLACE TABLE raw.raw_clickstream_events AS
-            SELECT
-                event_id,
-                timestamp,
-                event_type,
-                session_id,
-                user_id,
-                device_type,
-                browser,
-                country,
-                city,
-                ip_address,
-                user_agent,
-                page,
-                url,
-                referrer,
-                product_id,
-                product_name,
-                category,
-                price,
-                quantity,
-                cart_total_items,
-                order_id,
-                total_amount,
-                payment_method,
-                session_duration_seconds,
-                current_timestamp AS ingestion_time
-            FROM read_parquet('{parquet_glob}', hive_partitioning=true);
-            """
-            con.execute(query)
-        except Exception:
-            query = f"""
-            CREATE OR REPLACE TABLE raw.raw_clickstream_events AS
-            SELECT
-                event_id,
-                timestamp,
-                event_type,
-                session_id,
-                user_id,
-                device_type,
-                browser,
-                country,
-                city,
-                ip_address,
-                user_agent,
-                page,
-                url,
-                referrer,
-                product_id,
-                product_name,
-                category,
-                price,
-                quantity,
-                cart_total_items,
-                order_id,
-                total_amount,
-                payment_method,
-                session_duration_seconds,
-                current_timestamp AS ingestion_time
-            FROM read_parquet('{parquet_glob}', hive_partitioning=false);
-            """
-            con.execute(query)
+        query = f"""
+        CREATE OR REPLACE TABLE raw.raw_clickstream_events AS
+        SELECT
+            event_id,
+            timestamp,
+            event_type,
+            session_id,
+            user_id,
+            device_type,
+            browser,
+            country,
+            city,
+            ip_address,
+            user_agent,
+            page,
+            url,
+            referrer,
+            product_id,
+            product_name,
+            category,
+            price,
+            quantity,
+            cart_total_items,
+            order_id,
+            total_amount,
+            payment_method,
+            session_duration_seconds,
+            current_timestamp AS ingestion_time
+        FROM read_parquet('{parquet_glob}', hive_partitioning=true);
+        """
+
+        con.execute(query)
 
         count = con.execute("SELECT COUNT(*) FROM raw.raw_clickstream_events;").fetchone()[0]
         logging.info(f"✅ Successfully loaded {count:,} raw clickstream events into DuckDB ('{db_path}')")

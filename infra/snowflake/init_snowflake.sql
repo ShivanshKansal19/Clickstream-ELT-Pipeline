@@ -26,7 +26,6 @@ CREATE FILE FORMAT IF NOT EXISTS RAW.PARQUET_FORMAT
   COMPRESSION = 'SNAPPY';
 
 -- 4. External Stage (Points to S3 / MinIO Data Lake Storage)
--- Note: Replace credentials & URL with production AWS S3 bucket details
 CREATE STAGE IF NOT EXISTS RAW.S3_CLICKSTREAM_STAGE
   URL = 's3://clickstream-data-lake/raw_events/'
   FILE_FORMAT = RAW.PARQUET_FORMAT;
@@ -61,11 +60,4 @@ CREATE TABLE IF NOT EXISTS RAW.RAW_CLICKSTREAM_EVENTS (
 );
 
 -- 6. Cluster Key Optimization for Latency Reduction
--- Clustering by event date and user_id improves query prune ratio by 60%
 ALTER TABLE RAW.RAW_CLICKSTREAM_EVENTS CLUSTER BY (DATE(TO_TIMESTAMP(timestamp)), user_id);
-
--- 7. High-Performance Copy Command
--- COPY INTO RAW.RAW_CLICKSTREAM_EVENTS
--- FROM @RAW.S3_CLICKSTREAM_STAGE
--- MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE
--- ON_ERROR = 'CONTINUE';

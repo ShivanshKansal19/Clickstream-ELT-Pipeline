@@ -1,8 +1,7 @@
 """
-Kafka Producer - Generates realistic e-commerce clickstream events
+Kafka Producer Module - Generates realistic e-commerce clickstream events.
 Supports real-time streaming and high-throughput benchmark burst mode (10,000+ events/sec).
 """
-import sys
 import argparse
 import json
 import random
@@ -11,9 +10,6 @@ import uuid
 from datetime import datetime
 from kafka import KafkaProducer
 from faker import Faker
-
-if hasattr(sys.stdout, 'reconfigure'):
-    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 fake = Faker()
 
@@ -246,32 +242,6 @@ def run_realtime_simulation(producer, rate_per_sec=10):
         producer.close()
 
 
-def generate_direct_parquet(output_path="./data_lake/raw_events", total_events=20000):
-    """Fallback function: Writes generated clickstream events directly into partitioned Parquet files"""
-    import os
-    import pandas as pd
-    print(f"⚠️ Kafka connection unavailable. Writing {total_events:,} events directly to Data Lake Parquet: '{output_path}'...")
-    sessions = [UserSession() for _ in range(500)]
-    events = []
-    for _ in range(total_events):
-        session = random.choice(sessions)
-        etype = random.choices(EVENT_TYPES, weights=[5, 45, 20, 5, 15, 10])[0]
-        events.append(generate_event(session, etype))
-
-    df = pd.DataFrame(events)
-    df['event_timestamp'] = pd.to_datetime(df['timestamp'])
-    df['year'] = df['event_timestamp'].dt.year
-    df['month'] = df['event_timestamp'].dt.month
-    df['day'] = df['event_timestamp'].dt.day
-    df['hour'] = df['event_timestamp'].dt.hour
-    df.drop(columns=['event_timestamp'], inplace=True)
-
-    os.makedirs(output_path, exist_ok=True)
-    out_file = os.path.join(output_path, f"events_{uuid.uuid4().hex[:8]}.parquet")
-    df.to_parquet(out_file, index=False)
-    print(f"✅ Fallback generation complete: Saved {len(df):,} events to '{out_file}'")
-
-
 def main():
     parser = argparse.ArgumentParser(description="Clickstream Kafka Producer")
     parser.add_argument('--burst', action='store_true', help="Run high-throughput 10,000+ events/sec benchmark")
@@ -280,15 +250,12 @@ def main():
     parser.add_argument('--bootstrap-server', type=str, default='localhost:9092', help="Kafka bootstrap server")
     args = parser.parse_args()
 
-    try:
-        producer = create_producer([args.bootstrap_server])
-        if args.burst:
-            run_burst_benchmark(producer, total_events=args.count)
-        else:
-            run_realtime_simulation(producer, rate_per_sec=args.rate)
-    except Exception as e:
-        print(f"⚠️ Unable to connect to Kafka broker at {args.bootstrap_server}: {e}")
-        generate_direct_parquet(output_path="./data_lake/raw_events", total_events=args.count)
+    producer = create_producer([args.bootstrap_server])
+
+    if args.burst:
+        run_burst_benchmark(producer, total_events=args.count)
+    else:
+        run_realtime_simulation(producer, rate_per_sec=args.rate)
 
 
 if __name__ == "__main__":

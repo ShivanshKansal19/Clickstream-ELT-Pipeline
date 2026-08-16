@@ -53,8 +53,7 @@ flowchart LR
 ```
 Clickstream Elt Pipeline/
 ├── docker-compose.yml           # Infrastructure (Kafka, Zookeeper, Kafka UI, MinIO)
-├── kafka_setup.sh               # Kafka initialization bash script
-├── setup.ps1                    # Windows PowerShell setup script
+├── setup.ps1                    # Environment & infrastructure setup script
 ├── producer.py                  # Realistic Clickstream Event Producer (supports 10k+ events/sec burst)
 ├── spark_streaming.py           # PySpark Structured Streaming consumer (Kafka -> Data Lake Parquet)
 ├── snowflake/
@@ -76,7 +75,6 @@ Clickstream Elt Pipeline/
 ├── run_pipeline.py              # Master end-to-end execution orchestrator
 └── requirements.txt             # Python dependencies
 ```
-
 ---
 
 ## ⚡ Quickstart & Setup Guide
@@ -97,8 +95,8 @@ On Windows (PowerShell):
 ```
 On Linux / Mac:
 ```bash
-chmod +x kafka_setup.sh
-./kafka_setup.sh
+mkdir -p data_lake/raw_events data_lake/checkpoints
+docker-compose up -d
 ```
 
 ### 4. Run End-to-End Pipeline
